@@ -9,7 +9,7 @@
 ```scala
 val query =
     from(Channel, Post, Comment)
-        .filter((cl, p, ct) => cl.id === p.channelId && p.id === ct.postId)
+        .filter((cl, p, ct) => cl.id == p.channelId && p.id == ct.postId)
         .take(10)
 ```
 
@@ -71,7 +71,7 @@ sqala支持如下的连接类型：
 ```scala
 val query =
     from:
-        Channel.join(Post).on((c, p) => c.id === p.channelId)
+        Channel.join(Post).on((c, p) => c.id == p.channelId)
 ```
 
 生成的SQL为：
@@ -99,8 +99,8 @@ FROM
 val query =
     from:
         Channel
-        .join(Post).on((c, p) => c.id === p.channelId)
-        .join(Comment).on((_, p, c) => p.id === c.postId)
+        .join(Post).on((c, p) => c.id == p.channelId)
+        .join(Comment).on((_, p, c) => p.id == c.postId)
 ```
 
 生成的SQL为：
@@ -143,8 +143,8 @@ FROM
 val query =
     from:
         Channel
-        .leftJoin(Post).on((c, p) => c.id === p.channelId)
-        .leftJoin(Comment).on((_, p, c) => p.id === c.postId)
+        .leftJoin(Post).on((c, p) => c.id == p.channelId)
+        .leftJoin(Comment).on((_, p, c) => p.id == c.postId)
 ```
 
 仍机械地推导为`List[(Channel, Post, Comment)]`类型，则从数据库反序列化时将不再安全。这种情况下，sqala会将返回类型智能推导为：
@@ -153,8 +153,8 @@ val query =
 val query =
     from:
         Channel
-        .leftJoin(Post).on((c, p) => c.id === p.channelId)
-        .leftJoin(Comment).on((_, p, c) => p.id === c.postId)
+        .leftJoin(Post).on((c, p) => c.id == p.channelId)
+        .leftJoin(Comment).on((_, p, c) => p.id == c.postId)
 
 // 返回类型为List[(Channel, Option[Post], Option[Comment])]
 val result = db.fetch(query)
@@ -166,8 +166,8 @@ val result = db.fetch(query)
 val query =
     from:
         Channel
-        .rightJoin(Post).on((c, p) => c.id === p.channelId)
-        .leftJoin(Comment).on((_, p, c) => p.id === c.postId)
+        .rightJoin(Post).on((c, p) => c.id == p.channelId)
+        .leftJoin(Comment).on((_, p, c) => p.id == c.postId)
 
 // 返回类型为List[(Option[Channel], Post, Option[Comment])]
 val result = db.fetch(query)
@@ -179,8 +179,8 @@ val result = db.fetch(query)
 val query =
     from:
         Channel
-        .rightJoin(Post).on((c, p) => c.id === p.channelId)
-        .leftJoin(Comment).on((_, p, c) => p.id === c.postId)
+        .rightJoin(Post).on((c, p) => c.id == p.channelId)
+        .leftJoin(Comment).on((_, p, c) => p.id == c.postId)
     .map((_, _, c) => c.id)
 ```
 
@@ -190,8 +190,8 @@ val query =
 val query =
     from:
         Channel
-        .rightJoin(Post).on((c, p) => c.id === p.channelId)
-        .leftJoin(Comment).on((_, p, c) => p.id === c.postId)
+        .rightJoin(Post).on((c, p) => c.id == p.channelId)
+        .leftJoin(Comment).on((_, p, c) => p.id == c.postId)
     .map((_, _, c) => c.id)
 
 // 返回类型为List[Option[Int]]
@@ -204,8 +204,8 @@ val result = db.fetch(query)
 val query =
     from:
         Channel
-        .rightJoin(Post).on((c, p) => c.id === p.channelId)
-        .leftJoin(Comment).on((_, p, c) => p.id === c.postId)
+        .rightJoin(Post).on((c, p) => c.id == p.channelId)
+        .leftJoin(Comment).on((_, p, c) => p.id == c.postId)
     .map((_, _, c) => c.parentId)
 
 // 返回类型仍然为List[Option[Int]]
@@ -222,8 +222,8 @@ sqala的推导策略在尽力简化返回类型的同时保持类型安全。您
 val query =
     from:
         Channel.join(
-            Post.leftJoin(Comment).on((p, c) => p.id === c.postId)
-        ).on((c, p, _) => c.id === p.channelId)
+            Post.leftJoin(Comment).on((p, c) => p.id == c.postId)
+        ).on((c, p, _) => c.id == p.channelId)
 ```
 
 生成的SQL为：
@@ -269,11 +269,11 @@ val query =
     from:
         Channel.joinLateral(c =>
             from(Post)
-                .filter(p => c.id === p.channelId)
+                .filter(p => c.id == p.channelId)
                 .map(p => (id = p.id, channelId = p.channelId, title = p.title))
                 .sortBy(p => p.likeCount.desc)
                 .take(2)
-        ).on((c, p) => c.id === p.channelId)
+        ).on((c, p) => c.id == p.channelId)
 ```
 
 这类需求在传统ORM中，要么生成`N + 1`条SQL语句，循环查询带来高IO开销，要么完全无法表达，只能退回手写SQL。而使用sqala可以轻松处理这类复杂需求。

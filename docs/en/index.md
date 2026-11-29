@@ -11,7 +11,7 @@ With sqala, you can:
 
     val query =
         from(User)
-            .filter(u => u.id === 1)
+            .filter(u => u.id == 1)
             .map(u => u.name)
 
     // Return type: List[String]
@@ -102,14 +102,3 @@ sqala currently uses exceptions to handle database errors.
 Once the experimental Scala 3 feature [CanThrow Capabilities](https://nightly.scala-lang.org/docs/reference/experimental/canthrow.html) matures, it will be upgraded to compile-time traceable error types.
 
 By then, synchronous code will have all three at once: concise syntax, high concurrency with virtual threads, and type-safe error management.
-
-## When to Use Which Style
-
-sqala supports both the query DSL and native SQL. The recommendations are as follows:
-
-| Scenario | Query DSL | Native SQL |
-|----------|-----------|------------|
-| Simple conditional queries | ✅ Recommended | ⚠️ Usable |
-| Complex queries | ✅ Recommended | ⚠️ Usable |
-| Type and semantic safety | ✅ Compile-time checks | ⚠️ Compile-time checks for static queries |
-| Development efficiency | ✅ High | ⚠️ Medium |

@@ -43,7 +43,7 @@ db.execute(i3)
 ## 更新
 
 ```scala
-val u = update[Department].set(d => d.name := "IT").where(_.id === 1)
+val u = update[Department].set(d => d.name := "IT").where(_.id == 1)
 
 db.execute(u)
 ```
@@ -51,19 +51,19 @@ db.execute(u)
 `:=`右侧不仅可以是简单值，也可以是其他表达式：
 
 ```scala
-val u = update[Department].set(d => d.managerId := d.managerId + 1).where(_.id === 1)
+val u = update[Department].set(d => d.managerId := d.managerId + 1).where(_.id == 1)
 ```
 
 `set`可以多次调用，每次产生的赋值会累加到同一条SQL的`SET`子句中：
 
 ```scala
-val u = update[Department].set(d => d.name := "IT").set(d => d.managerId := 3).where(_.id === 1)
+val u = update[Department].set(d => d.name := "IT").set(d => d.managerId := 3).where(_.id == 1)
 ```
 
 ## 删除
 
 ```scala
-val d = delete[Department].where(_.id === 1)
+val d = delete[Department].where(_.id == 1)
 
 db.execute(d)
 ```
@@ -77,6 +77,36 @@ db.execute(d)
 | PostgreSQL | `INSERT INTO ... ON CONFLICT ... DO UPDATE SET` |
 | MySQL | `INSERT INTO ... ON DUPLICATE KEY UPDATE` |
 | Oracle | `MERGE INTO` |
+
+## 从实体构建语句
+
+除`insert`/`update`/`save` DSL外，还可以直接从实体对象构建语句，无需逐字段书写。这三个构建器与[数据库交互](./database.md)中`db.insert`/`db.update`/`db.save`内部使用的是同一套逻辑，产物同样是纯数据结构，可交给`db.execute`执行，或用`sql`方法离线生成文本。它们位于`sqala.static.dsl.statement.dml`包，需要显式导入：
+
+```scala
+import sqala.static.dsl.statement.dml.{Insert, Update, Save}
+```
+
+`Insert.insertByEntities`从实体序列构建新增语句，自动排除自增列：
+
+```scala
+val i = Insert.insertByEntities(Seq(Department(0, "IT", 1), Department(0, "Legal", 2)))
+
+db.execute(i)
+```
+
+`Update.updateByEntity`从单个实体构建更新语句：主键字段构成`WHERE`条件，其余字段构成`SET`赋值。实体必须有主键，且除主键外至少还有一个可更新字段。传入`skipNone = true`时，值为`None`的字段会被跳过，不参与更新：
+
+```scala
+val u = Update.updateByEntity(Department(1, "IT", 1))
+
+val u2 = Update.updateByEntity(department, skipNone = true)
+```
+
+`Save.saveByEntity`从单个实体构建新增或更新语句，按主键决定冲突处理，要求与`db.save`一致：
+
+```scala
+val s = Save.saveByEntity(Department(1, "IT", 1))
+```
 
 ## 离线生成SQL文本
 

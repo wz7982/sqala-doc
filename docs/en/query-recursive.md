@@ -13,8 +13,8 @@ val postId = 1
 
 val query =
     from(Comment)
-        .filter(c => c.postId === postId)
-        .connectBy((c, prior) => c.parentId === prior.id)
+        .filter(c => c.postId == postId)
+        .connectBy((c, prior) => c.parentId == prior.id)
         .startWith(c => c.parentId.isEmpty)
         .map((c, level) => (id = c.id, parentId = c.parentId, content = c.content, level = level))
 ```
@@ -79,8 +79,8 @@ val postId = 1
 
 val query =
     from(Comment)
-        .filter(c => c.postId === postId)
-        .connectBy((c, prior) => c.parentId === prior.id)
+        .filter(c => c.postId == postId)
+        .connectBy((c, prior) => c.parentId == prior.id)
         .startWith(c => c.parentId.isEmpty)
         .maxDepth(5)
         .map((c, level) => (id = c.id, parentId = c.parentId, content = c.content, level = level))
@@ -93,8 +93,8 @@ val postId = 1
 
 val query =
     from(Comment)
-        .filter(c => c.postId === postId)
-        .connectBy((c, prior) => c.parentId === prior.id)
+        .filter(c => c.postId == postId)
+        .connectBy((c, prior) => c.parentId == prior.id)
         .startWith(c => c.parentId.isEmpty)
         .preMap(
             c => (id = c.id, content = c.content, rootId = c.id)
@@ -113,8 +113,8 @@ val postId = 1
 
 val query =
     from(Comment)
-        .filter(c => c.postId === postId)
-        .connectBy((c, prior) => c.parentId === prior.id)
+        .filter(c => c.postId == postId)
+        .connectBy((c, prior) => c.parentId == prior.id)
         .startWith(c => c.parentId.isEmpty)
         .map((c, level) => (id = c.id, content = c.content, level = level))
         .sortBy((c, level) => (level.asc, c.id.desc))
@@ -141,8 +141,8 @@ val postId = 1
 
 val query =
     from(Comment)
-        .filter(c => c.postId === postId)
-        .connectBy((c, prior) => c.parentId === prior.id)
+        .filter(c => c.postId == postId)
+        .connectBy((c, prior) => c.parentId == prior.id)
         .startWith(c => c.parentId.isEmpty)
         .map((c, level) => (id = c.id, content = c.content, level = level))
         .sortBy((c, level) => (level.asc, c.id.desc))

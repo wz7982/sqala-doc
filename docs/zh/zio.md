@@ -101,8 +101,8 @@ import sqala.static.dsl.*
 def transfer(fromId: Int, toId: Int, amount: BigDecimal): ZIO[Any, Throwable, Unit] =
     ZIO.attemptBlocking {
         db.executeTransaction {
-            db.execute(update[Account].set(a => a.balance := a.balance - amount).where(_.id === fromId))
-            db.execute(update[Account].set(a => a.balance := a.balance + amount).where(_.id === toId))
+            db.execute(update[Account].set(a => a.balance := a.balance - amount).where(_.id == fromId))
+            db.execute(update[Account].set(a => a.balance := a.balance + amount).where(_.id == toId))
         }
     }.unit
 ```

@@ -9,7 +9,7 @@ Like a database, sqala also supports passing multiple tables in `from`:
 ```scala
 val query =
     from(Channel, Post, Comment)
-        .filter((cl, p, ct) => cl.id === p.channelId && p.id === ct.postId)
+        .filter((cl, p, ct) => cl.id == p.channelId && p.id == ct.postId)
         .take(10)
 ```
 
@@ -71,7 +71,7 @@ The two-table join form is:
 ```scala
 val query =
     from:
-        Channel.join(Post).on((c, p) => c.id === p.channelId)
+        Channel.join(Post).on((c, p) => c.id == p.channelId)
 ```
 
 The generated SQL is:
@@ -99,8 +99,8 @@ The three-table join form is:
 val query =
     from:
         Channel
-        .join(Post).on((c, p) => c.id === p.channelId)
-        .join(Comment).on((_, p, c) => p.id === c.postId)
+        .join(Post).on((c, p) => c.id == p.channelId)
+        .join(Comment).on((_, p, c) => p.id == c.postId)
 ```
 
 The generated SQL is:
@@ -143,8 +143,8 @@ Therefore, if the outer join case, for example:
 val query =
     from:
         Channel
-        .leftJoin(Post).on((c, p) => c.id === p.channelId)
-        .leftJoin(Comment).on((_, p, c) => p.id === c.postId)
+        .leftJoin(Post).on((c, p) => c.id == p.channelId)
+        .leftJoin(Comment).on((_, p, c) => p.id == c.postId)
 ```
 
 were still mechanically inferred as `List[(Channel, Post, Comment)]`, deserializing the results from the database would no longer be safe. In such cases, sqala intelligently infers the return type as:
@@ -153,8 +153,8 @@ were still mechanically inferred as `List[(Channel, Post, Comment)]`, deserializ
 val query =
     from:
         Channel
-        .leftJoin(Post).on((c, p) => c.id === p.channelId)
-        .leftJoin(Comment).on((_, p, c) => p.id === c.postId)
+        .leftJoin(Post).on((c, p) => c.id == p.channelId)
+        .leftJoin(Comment).on((_, p, c) => p.id == c.postId)
 
 // Return type is List[(Channel, Option[Post], Option[Comment])]
 val result = db.fetch(query)
@@ -166,8 +166,8 @@ If we change the first join form to `rightJoin`, the return type is automaticall
 val query =
     from:
         Channel
-        .rightJoin(Post).on((c, p) => c.id === p.channelId)
-        .leftJoin(Comment).on((_, p, c) => p.id === c.postId)
+        .rightJoin(Post).on((c, p) => c.id == p.channelId)
+        .leftJoin(Comment).on((_, p, c) => p.id == c.postId)
 
 // Return type is List[(Option[Channel], Post, Option[Comment])]
 val result = db.fetch(query)
@@ -179,8 +179,8 @@ If we reference a field on the nullable side, for example:
 val query =
     from:
         Channel
-        .rightJoin(Post).on((c, p) => c.id === p.channelId)
-        .leftJoin(Comment).on((_, p, c) => p.id === c.postId)
+        .rightJoin(Post).on((c, p) => c.id == p.channelId)
+        .leftJoin(Comment).on((_, p, c) => p.id == c.postId)
     .map((_, _, c) => c.id)
 ```
 
@@ -190,8 +190,8 @@ Even though the `id` field of `Comment` in the entity class is `Int`, a non-null
 val query =
     from:
         Channel
-        .rightJoin(Post).on((c, p) => c.id === p.channelId)
-        .leftJoin(Comment).on((_, p, c) => p.id === c.postId)
+        .rightJoin(Post).on((c, p) => c.id == p.channelId)
+        .leftJoin(Comment).on((_, p, c) => p.id == c.postId)
     .map((_, _, c) => c.id)
 
 // Return type is List[Option[Int]]
@@ -204,8 +204,8 @@ However, if the field itself is already a nullable `Option` field, sqala does no
 val query =
     from:
         Channel
-        .rightJoin(Post).on((c, p) => c.id === p.channelId)
-        .leftJoin(Comment).on((_, p, c) => p.id === c.postId)
+        .rightJoin(Post).on((c, p) => c.id == p.channelId)
+        .leftJoin(Comment).on((_, p, c) => p.id == c.postId)
     .map((_, _, c) => c.parentId)
 
 // Return type is still List[Option[Int]]
@@ -222,8 +222,8 @@ Like SQL, sqala supports flexibly adjusting the join order, instead of only allo
 val query =
     from:
         Channel.join(
-            Post.leftJoin(Comment).on((p, c) => p.id === c.postId)
-        ).on((c, p, _) => c.id === p.channelId)
+            Post.leftJoin(Comment).on((p, c) => p.id == c.postId)
+        ).on((c, p, _) => c.id == p.channelId)
 ```
 
 The generated SQL is:
@@ -269,11 +269,11 @@ val query =
     from:
         Channel.joinLateral(c =>
             from(Post)
-                .filter(p => c.id === p.channelId)
+                .filter(p => c.id == p.channelId)
                 .map(p => (id = p.id, channelId = p.channelId, title = p.title))
                 .sortBy(p => p.likeCount.desc)
                 .take(2)
-        ).on((c, p) => c.id === p.channelId)
+        ).on((c, p) => c.id == p.channelId)
 ```
 
 In traditional ORMs, such a requirement either generates `N + 1` SQL statements, causing high I/O overhead from loop queries, or is not supported at all, forcing you back to hand-written SQL. With sqala, you can easily handle such complex requirements.

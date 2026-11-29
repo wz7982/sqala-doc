@@ -109,12 +109,12 @@ For special SQL syntax that the sqala expression system cannot express (such as 
 
 Besides fields and values, the most common expressions are relational operation expressions, which are often used in query methods such as `filter`, `on`, and `having`.
 
-sqala supports the following symbolic relational operators:
+sqala supports the following symbolic relational operators. Among them, `==`/`!=` match the intuition of Scala's equality operators and are the preferred choice for equality/inequality comparisons:
 
 | Operator Name | Corresponding SQL Operator |
 |:---------:|:---------------------:|
-| `===`      | `=`                   |
-| `<>`      | `<>`                  |
+| `==`      | `=`                   |
+| `!=`      | `<>`                  |
 | `<=>`     | `IS NOT DISTINCT FROM`|
 | `>`       | `>`                   |
 | `>=`      | `>=`                  |
@@ -125,17 +125,17 @@ You can use them just like the operators built into Scala:
 
 ```scala
 val query =
-    from(User).filter(u => u.name === "Dave")
+    from(User).filter(u => u.name == "Dave")
 ```
 
 Thanks to sqala's powerful type compatibility, the right side of an operator can be not only a value but also another expression or a subquery. This is common in join conditions:
 
 ```scala
 val query =
-    from(User).filter(u => u.id === u.id)
+    from(User).filter(u => u.id == u.id)
 ```
 
-Operators such as `===` do not require both sides to have the same type; they only need to be compatible as allowed by the SQL standard. For example, databases allow comparisons between different numeric types, and they also allow direct comparisons between nullable and non-nullable types. The following SQL is valid:
+Operators such as `==` do not require both sides to have the same type; they only need to be compatible as allowed by the SQL standard. For example, databases allow comparisons between different numeric types, and they also allow direct comparisons between nullable and non-nullable types. The following SQL is valid:
 
 ```sql
 SELECT
@@ -147,7 +147,7 @@ So sqala allows this behavior:
 ```scala
 val query =
     // u.id is Expr[Int] and can be compared directly with Option[Long]
-    from(User).filter(u => u.id === Option(1L))
+    from(User).filter(u => u.id == Option(1L))
 ```
 
 Databases allow comparisons between time types and strings, so sqala lets expressions of time and string types be compared directly:
@@ -168,7 +168,7 @@ Both fields of the entity class are `Int` arrays nested two levels deep, differi
 
 ```scala
 val query =
-    from(Entity).filter(e => e.x === e.y)
+    from(Entity).filter(e => e.x == e.y)
 ```
 
 However, if the types on both sides are incompatible, sqala strictly forbids the comparison at compile time:
@@ -176,7 +176,7 @@ However, if the types on both sides are incompatible, sqala strictly forbids the
 ```scala
 val query =
     // Compile error
-    from(User).filter(u => u.id === "abc")
+    from(User).filter(u => u.id == "abc")
 ```
 
 Similarly, if we change the innermost type of the right-side field in the complex example above to a string type:
@@ -190,26 +190,34 @@ sqala also does not allow the two fields to be compared:
 ```scala
 val query =
     // Compile error
-    from(Entity).filter(e => e.x === e.y)
+    from(Entity).filter(e => e.x == e.y)
 ```
 
 sqala's type compatibility check does not stop at the surface level; it recursively checks the entire type tree.
 
-The left side of sqala's relational operators (`===`, `<>`, etc.) can be any value that can be lifted to an expression. They no longer rely on Scala's `==`/`!=` overloading, so they do not conflict with Scala's equality semantics (other operators are not affected):
+### Value on the Left
+
+`==`/`!=` require the **expression on the left**: `u.id == 1` is valid; whereas a value-on-left form such as `1 == u.id` uses the standard library's `==` method and therefore produces a compile error.
+
+When the value is on the left, lift it to an `Expr` with `asExpr` first, after which you can keep using the preferred `==`/`!=`:
+
+```scala
+val query =
+    from(User).filter(u => "Dave".asExpr == u.name)
+```
+
+Multi-element structures such as tuples can likewise be lifted with `.asExpr` before comparison; see [Multi-column Comparison](#multi-column-comparison).
+
+### `===` and `<>`
+
+`===`/`<>` are equivalent aliases of `==`/`!=`. Their left side can be any value that can be lifted to an expression, without relying on Scala's `==`/`!=` overloading, so a value on the left can also be used directly, without `asExpr`:
 
 ```scala
 val query =
     from(User).filter(u => "Dave" === u.name)
 ```
 
-Or explicitly use `asExpr` to convert the value to the `Expr` type:
-
-```scala
-val query =
-    from(User).filter(u => "Dave".asExpr === u.name)
-```
-
-In rare cases, a comparison result (`Boolean`) must itself participate in another comparison, and then you must pay special attention to operator precedence. In Scala, `!=` has lower precedence than `<` and `>`, so `a != b < c` is parsed as `a != (b < c)`; but `<>` used by sqala starts with `<` and therefore has the same precedence as `<` and `>`, so `a <> b < c` is parsed as `(a <> b) < c`. This difference can change the semantics when a comparison result is compared again, for example `true <> false < true` (here `true` and `false` can be understood as expressions returning `Boolean`). In such cases, add parentheses manually to make the grouping explicit, for example `true <> (false < true)`.
+When using `!=`, also pay attention to operator precedence. In Scala, `!=` has lower precedence than `<` and `>`, so `a != b < c` is parsed as `a != (b < c)`; but `<>` starts with `<` and therefore has the same precedence as `<` and `>`, so `a <> b < c` is parsed as `(a <> b) < c`. This difference can change the semantics when a comparison result (`Boolean`) is compared again, for example `true != false < true` (here `true` and `false` can be understood as expressions returning `Boolean`). In such cases, add parentheses manually to make the grouping explicit, for example `true != (false < true)`.
 
 ### IS NULL
 
@@ -302,33 +310,33 @@ sqala supports the binary logical operators `&&` (corresponding to `AND`) and `|
 
 ```scala
 val query =
-    from(User).filter(u => u.id === 1 && u.name === "Dave")
+    from(User).filter(u => u.id == 1 && u.name == "Dave")
 ```
 
 Usually `&&` has higher precedence than `||`, and you can control precedence with `()`:
 
 ```scala
 val query =
-    from(User).filter(u => u.id < 5 && (u.name === "Dave" || u.name === "Ben"))
+    from(User).filter(u => u.id < 5 && (u.name == "Dave" || u.name == "Ben"))
 ```
 
 The unary logical operation `!` corresponds to SQL's `NOT` operator:
 
 ```scala
 val query =
-    from(User).filter(u => !(u.name === "Dave"))
+    from(User).filter(u => !(u.name == "Dave"))
 ```
 
 When `!` is applied to an operator such as `like`, `in`, or `between`, sqala actually generates `NOT LIKE`, `NOT IN`, `NOT BETWEEN`, and so on.
 
 ## Multi-column Comparison
 
-sqala allows multiple columns to participate in relational operations at the same time, using `===`/`<>` to compare the corresponding tuples:
+sqala allows multiple columns to participate in relational operations at the same time. `==`/`!=` do not apply to a bare tuple, so the recommended approach is to lift the tuple to an `Expr` with `.asExpr` first and then use the preferred `==`/`!=`:
 
 ```scala
 val q1 =
     from(User).filter: u =>
-        (u.id, u.name) === (1, "Dave")
+        (u.id, u.name).asExpr == (1, "Dave")
 
 val q2 =
     from(User).filter: u =>
@@ -344,10 +352,18 @@ Expressions, values, and subqueries with compatible types can be mixed arbitrari
 ```scala
 val q4 =
     from(User).filter: u =>
-        (u.id, u.name) === (Option(1L), from(User).map(uu => uu.name).take(1))
+        (u.id, u.name).asExpr == (Option(1L), from(User).map(uu => uu.name).take(1))
 ```
 
 In the example above, the types of `u.id` and `u.name` are `Expr[...]`, the type of `Option(1L)` is `Option[Long]`, and the type of the subquery is `Query[...]`. sqala guarantees compatibility for these types through the unified `AsExpr` trait, whereas "method overloading" in traditional programming languages would run into a combinatorial explosion in this scenario and therefore could not support such an intuitive calling form.
+
+You can also use the equivalent aliases `===`/`<>` to compare bare tuples directly, without `asExpr`:
+
+```scala
+val q5 =
+    from(User).filter: u =>
+        (u.id, u.name) === (1, "Dave")
+```
 
 ## Numerical Operations
 
@@ -397,7 +413,7 @@ Methods such as `caseWhen`/`when`/`otherwise` correspond to SQL's `CASE WHEN THE
 
 ```scala
 val query =
-    from(User).map(u => caseWhen(u.id === 1)(1).when(u.id === 2)(u.id).otherwise(Option.empty[Int]))
+    from(User).map(u => caseWhen(u.id == 1)(1).when(u.id == 2)(u.id).otherwise(Option.empty[Int]))
 ```
 
 The generated SQL expression is:
@@ -417,7 +433,7 @@ If we put the two fields in the two branches of a conditional expression:
 ```scala
 val query =
     from(Entity)
-        .map(e => caseWhen(e.x === e.y)(e.x).otherwise(e.y))
+        .map(e => caseWhen(e.x == e.y)(e.x).otherwise(e.y))
 ```
 
 After the query, the return type is automatically inferred as:

@@ -61,7 +61,7 @@ val query =
     from(Post).filter: p =>
         p.likeCount >
             from(Post)
-                .filter(pp => pp.channelId === p.channelId)
+                .filter(pp => pp.channelId == p.channelId)
                 .map(pp => avg(pp.likeCount))
 ```
 
@@ -97,7 +97,7 @@ val query =
     from(Post).filter: p =>
         (p.likeCount, p.viewCount) >
             from(Post)
-                .filter(pp => pp.channelId === p.channelId)
+                .filter(pp => pp.channelId == p.channelId)
                 .map(pp => (avg(pp.likeCount), avg(pp.viewCount)))
 ```
 
@@ -156,7 +156,7 @@ An `EXISTS` subquery tests existence and does not care about the actual data ins
 ```scala
 val query =
     from(User).filter: u =>
-        exists(from(User).filter(uu => uu.name === u.name && uu.id <> u.id))
+        exists(from(User).filter(uu => uu.name == u.name && uu.id != u.id))
     .map(u => u.name)
 ```
 
@@ -221,7 +221,7 @@ In SQL, the semantics of an `ANY` or `SOME` subquery is that the match succeeds 
 ```scala
 val query =
     from(Post).filter: p =>
-        p.id === any(
+        p.id == any(
             from(Comment).map(c => c.postId)
         )
 ```
@@ -256,7 +256,7 @@ In SQL, the semantics of an `ALL` subquery is that the match succeeds only when 
 ```scala
 val query =
     from(Post).filter: p =>
-        p.id <> all(
+        p.id != all(
             from(Comment).map(c => c.postId)
         )
 ```
@@ -304,7 +304,7 @@ val query =
     from(User).map: u =>
         (
             u.id,
-            from(Post).filter(p => p.authorId === u.id).map(p => anyValue(p.title))
+            from(Post).filter(p => p.authorId == u.id).map(p => anyValue(p.title))
         )
 ```
 

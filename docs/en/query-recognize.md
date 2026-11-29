@@ -108,6 +108,31 @@ FROM
     ) AS "t2"
 ```
 
+## Anchors, Navigation, and Running Values
+
+A pattern can use `^` to match the beginning of a partition and `$` to match its end:
+
+```scala
+.pattern(d => ^ ~ d.down.+ ~ d.up.+ ~ $)
+```
+
+Besides the single-argument form, the navigation functions `first`, `last`, `prev`, and `next` also accept an offset `n` (a numeric expression), corresponding to `FIRST(expr, n)`, `LAST(expr, n)`, `PREV(expr, n)`, and `NEXT(expr, n)`. For example, to reference the price two rows back in `define`:
+
+```scala
+down = d.down.price < prev(d.down.price, 2)
+```
+
+In `measures`, `running` and `finalized` obtain the running value during the match and the final value respectively, corresponding to SQL's `RUNNING` and `FINAL`:
+
+```scala
+.measures(d =>
+    (
+        runningTotal = running(sum(d.price)),
+        endTime = finalized(last(d.up.tradeTime))
+    )
+)
+```
+
 ## Semantic Checks
 
 The clauses of `matchRecognize` are also subject to compile-time semantic checks:

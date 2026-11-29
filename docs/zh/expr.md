@@ -109,12 +109,12 @@ GROUP BY
 
 除了字段和值之外，最常见的就是关系运算表达式，它常用于查询表达式的`filter`、`on`、`having`等方法中。
 
-sqala支持以下的符号关系运算符：
+sqala支持以下的符号关系运算符。其中`==`/`!=`与Scala的相等运算符直觉一致，是相等/不等比较的首选：
 
 | 运算符名称 | 对应SQL运算符          |
 |:---------:|:---------------------:|
-| `===`      | `=`                   |
-| `<>`      | `<>`                  |
+| `==`      | `=`                   |
+| `!=`      | `<>`                  |
 | `<=>`     | `IS NOT DISTINCT FROM`|
 | `>`       | `>`                   |
 | `>=`      | `>=`                  |
@@ -125,17 +125,17 @@ sqala支持以下的符号关系运算符：
 
 ```scala
 val query =
-    from(User).filter(u => u.name === "小黑")
+    from(User).filter(u => u.name == "小黑")
 ```
 
 由于sqala具有强大的类型兼容性，运算符的右侧不仅可以是值，也可以是其他表达式或子查询。这种情况常用于连接条件中：
 
 ```scala
 val query =
-    from(User).filter(u => u.id === u.id)
+    from(User).filter(u => u.id == u.id)
 ```
 
-`===`等运算符不要求两侧类型一致，只需要在SQL标准中允许兼容即可。比如，数据库允许数值类型之间跨类型比较，也允许可空类型和不可空类型之间直接比较，以下SQL是合法的：
+`==`等运算符不要求两侧类型一致，只需要在SQL标准中允许兼容即可。比如，数据库允许数值类型之间跨类型比较，也允许可空类型和不可空类型之间直接比较，以下SQL是合法的：
 
 ```sql
 SELECT
@@ -147,7 +147,7 @@ SELECT
 ```scala
 val query =
     // u.id是Expr[Int]，允许和Option[Long]直接比较
-    from(User).filter(u => u.id === Option(1L))
+    from(User).filter(u => u.id == Option(1L))
 ```
 
 数据库允许时间类型和字符串之间比较，因此sqala允许时间和字符串类型的表达式直接比较：
@@ -168,7 +168,7 @@ case class Entity(x: Array[Option[Array[Int]]], y: Option[Array[Array[Option[Int
 
 ```scala
 val query =
-    from(Entity).filter(e => e.x === e.y)
+    from(Entity).filter(e => e.x == e.y)
 ```
 
 但如果两侧类型不兼容，sqala会在编译期严格禁止：
@@ -176,7 +176,7 @@ val query =
 ```scala
 val query =
     // 编译错误
-    from(User).filter(u => u.id === "abc")
+    from(User).filter(u => u.id == "abc")
 ```
 
 类似地，如果把上面复杂例子中右侧字段的最内层改成字符串类型：
@@ -190,26 +190,34 @@ sqala同样不允许这两个字段比较：
 ```scala
 val query =
     // 编译错误
-    from(Entity).filter(e => e.x === e.y)
+    from(Entity).filter(e => e.x == e.y)
 ```
 
 sqala的类型兼容性检查不止停留在表面一层，而是递归检查整个类型树。
 
-sqala的关系运算符（`===`、`<>`等）左侧可以是任意可提升为表达式的值，不再依赖 Scala 的 `==`/`!=` 重载，因此不会与 Scala 的相等语义冲突（其他运算符不受此影响）：
+### 值在左侧
+
+`==`/`!=`要求**表达式在左侧**：`u.id == 1`合法；而`1 == u.id`这类值在左的写法会使用标准库的`==`方法，从而产生编译错误。
+
+如果值在左侧，可以先用`asExpr`把值提升为`Expr`，之后即可继续使用首选的`==`/`!=`：
+
+```scala
+val query =
+    from(User).filter(u => "小黑".asExpr == u.name)
+```
+
+元组等多元素结构同样可以先`.asExpr`再比较，详见[多列比较](#多列比较)。
+
+### `===`与`<>`
+
+`===`/`<>`是`==`/`!=`的等价别名。它们的左侧可以是任意可提升为表达式的值，不依赖Scala的`==`/`!=`重载，因此值在左侧时也可以直接使用，无需`asExpr`：
 
 ```scala
 val query =
     from(User).filter(u => "小黑" === u.name)
 ```
 
-或显式使用`asExpr`将值转换为`Expr`类型：
-
-```scala
-val query =
-    from(User).filter(u => "小黑".asExpr === u.name)
-```
-
-少数情况下，比较结果（`Boolean`）需要再次参与比较，此时要特别注意运算符优先级。在Scala中，`!=`的优先级低于`<`、`>`，因此`a != b < c`会被解析为`a != (b < c)`；但sqala使用的`<>`以`<`开头，优先级与`<`、`>`相同，因此`a <> b < c`会被解析为`(a <> b) < c`。这一差异在比较结果再次参与比较时可能改变语义，比如`true <> false < true`（这里的`true`、`false`可以理解为返回`Boolean`的表达式）。遇到此类情况，请手动添加括号明确分组，例如`true <> (false < true)`。
+使用`!=`时还需注意运算符优先级。在Scala中，`!=`的优先级低于`<`、`>`，因此`a != b < c`会被解析为`a != (b < c)`；而`<>`以`<`开头，优先级与`<`、`>`相同，因此`a <> b < c`会被解析为`(a <> b) < c`。当比较结果（`Boolean`）再次参与比较时，这一差异可能改变语义，比如`true != false < true`（这里的`true`、`false`可以理解为返回`Boolean`的表达式）。遇到此类情况，请手动添加括号明确分组，例如`true != (false < true)`。
 
 ### IS NULL
 
@@ -302,33 +310,33 @@ sqala支持二元逻辑运算`&&`（对应`AND`）和`||`（对应`OR`）：
 
 ```scala
 val query =
-    from(User).filter(u => u.id === 1 && u.name === "小黑")
+    from(User).filter(u => u.id == 1 && u.name == "小黑")
 ```
 
 通常`&&`的优先级比`||`高，我们可以通过`()`控制优先级：
 
 ```scala
 val query =
-    from(User).filter(u => u.id < 5 && (u.name === "小黑" || u.name === "小白"))
+    from(User).filter(u => u.id < 5 && (u.name == "小黑" || u.name == "小白"))
 ```
 
 一元逻辑运算`!`对应SQL的`NOT`运算符：
 
 ```scala
 val query =
-    from(User).filter(u => !(u.name === "小黑"))
+    from(User).filter(u => !(u.name == "小黑"))
 ```
 
 当`!`的右侧是`like`、`in`、`between`等运算符时，实际生成的是`NOT LIKE`、`NOT IN`、`NOT BETWEEN`等。
 
 ## 多列比较
 
-sqala允许多列同时参与关系运算，使用`===`/`<>`比较对应的元组：
+sqala允许多列同时参与关系运算。裸元组不适用`==`/`!=`，推荐先用`.asExpr`把元组提升为`Expr`，再使用首选的`==`/`!=`：
 
 ```scala
 val q1 =
     from(User).filter: u =>
-        (u.id, u.name) === (1, "小黑")
+        (u.id, u.name).asExpr == (1, "小黑")
 
 val q2 =
     from(User).filter: u =>
@@ -344,10 +352,18 @@ val q3 =
 ```scala
 val q4 =
     from(User).filter: u =>
-        (u.id, u.name) === (Option(1L), from(User).map(uu => uu.name).take(1))
+        (u.id, u.name).asExpr == (Option(1L), from(User).map(uu => uu.name).take(1))
 ```
 
 在上面的例子中，`u.id`和`u.name`的类型是`Expr[...]`，`Option(1L)`的类型是`Option[Long]`，子查询的类型是`Query[...]`。sqala通过统一的`trait AsExpr`为这些类型提供了兼容性保证；而传统编程语言中的“方法重载”在此类场景下会导致组合数爆炸，无法实现这样符合直觉的调用形式。
+
+也可以使用等价别名`===`/`<>`直接比较裸元组，无需`asExpr`：
+
+```scala
+val q5 =
+    from(User).filter: u =>
+        (u.id, u.name) === (1, "小黑")
+```
 
 ## 数值运算
 
@@ -397,7 +413,7 @@ val query =
 
 ```scala
 val query =
-    from(User).map(u => caseWhen(u.id === 1)(1).when(u.id === 2)(u.id).otherwise(Option.empty[Int]))
+    from(User).map(u => caseWhen(u.id == 1)(1).when(u.id == 2)(u.id).otherwise(Option.empty[Int]))
 ```
 
 生成的SQL表达式为：
@@ -417,7 +433,7 @@ case class Entity(x: Array[Option[Array[Int]]], y: Option[Array[Array[Option[Int
 ```scala
 val query =
     from(Entity)
-        .map(e => caseWhen(e.x === e.y)(e.x).otherwise(e.y))
+        .map(e => caseWhen(e.x == e.y)(e.x).otherwise(e.y))
 ```
 
 查询后，返回类型会被自动推导为：

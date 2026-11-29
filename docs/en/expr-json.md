@@ -102,6 +102,78 @@ val query =
     from(Post).map(p => jsonArrayAgg(p.title))
 ```
 
+## RETURNING Type
+
+`jsonValue` returns a string by default. To extract a value as another type, use `jsonValue[T]` with a type parameter, which generates a `RETURNING T` clause:
+
+```scala
+val query =
+    from(Post).map(p => jsonValue[Int](json(p.content), "$.a"))
+```
+
+The return type is then inferred as `Option[Int]`.
+
+## PASSING Arguments
+
+`jsonValue`, `jsonQuery`, and `jsonExists` all support a `passing` argument that binds variables into the JSON PATH. Pass `expression -> "name"` (a tuple for multiple variables), and reference it in the PATH as `$name`:
+
+```scala
+val query =
+    from(Post).filter(p => jsonExists(json(p.content), "$ ? (@.id == $x)", passing = (p.id -> "x")))
+```
+
+Variable values are passed through parameter binding and are never inlined into the SQL.
+
+## ON EMPTY and ON ERROR Behavior
+
+`jsonValue`, `jsonQuery`, and `jsonExists` support `onEmpty`/`onError` arguments that specify the behavior when the path yields no result or raises an error. The available constructors are:
+
+| Constructor | Corresponding SQL |
+|:----:|:------:|
+| `unsetOnEmpty` / `unsetOnError` | Omit the clause (default) |
+| `errorOnEmpty` / `errorOnError` | `ERROR ON EMPTY` / `ERROR ON ERROR` |
+| `nullOnEmpty` / `nullOnError` | `NULL ON EMPTY` / `NULL ON ERROR` |
+| `emptyObjectOnEmpty` / `emptyObjectOnError` | `EMPTY OBJECT ON EMPTY` / `EMPTY OBJECT ON ERROR` |
+| `emptyArrayOnEmpty` / `emptyArrayOnError` | `EMPTY ARRAY ON EMPTY` / `EMPTY ARRAY ON ERROR` |
+| `defaultOnEmpty(x)` / `defaultOnError(x)` | `DEFAULT x ON EMPTY` / `DEFAULT x ON ERROR` |
+| `trueOnError` / `falseOnError` / `unknownOnError` | `TRUE` / `FALSE` / `UNKNOWN ON ERROR` |
+| `emptyOnError` | `EMPTY ON ERROR` |
+
+```scala
+val query =
+    from(Post).map(p => jsonValue(json(p.content), "$.a", onEmpty = nullOnEmpty, onError = defaultOnError("N/A")))
+```
+
+Each function accepts only its valid subset; anything beyond it is rejected at compile time:
+
+- `jsonValue`: `onEmpty`/`onError` support only error/null/default;
+- `jsonQuery`: `onEmpty`/`onError` support error/null/emptyObject/emptyArray/default;
+- `jsonExists`: only `onError`, supporting error/true/false/unknown.
+
+`defaultOnEmpty`/`defaultOnError` accept only a value expression, and the value is inlined as a literal (the SQL `DEFAULT` clause accepts only constants, not column references or bound parameters).
+
+## WRAPPER and QUOTES
+
+`jsonQuery` also supports `wrapper` (array wrapping) and `quotes` (quote handling) arguments:
+
+```scala
+val query =
+    from(Post).map(p => jsonQuery(json(p.content), "$.a", wrapper = withArrayWrapper, quotes = omitQuotes))
+```
+
+`wrapper` options: `withWrapper`, `withArrayWrapper`, `withConditionalWrapper`, `withUnconditionalWrapper`, `withConditionalArrayWrapper`, `withUnconditionalArrayWrapper`, `withoutWrapper`, `withoutArrayWrapper`.
+
+`quotes` options: `keepQuotes`, `omitQuotes`, `keepQuotesOnScalarString`, `omitQuotesOnScalarString`.
+
+## Null Construction
+
+`jsonObject`, `jsonArray`, `jsonObjectAgg`, and `jsonArrayAgg` support an `onNull` argument that specifies how a NULL member value is handled: `nullOnNull` (keep it as JSON null) or `absentOnNull` (omit the member):
+
+```scala
+val query =
+    from(Post).map(p => jsonObject(("id" -> p.id, "title" -> p.title), onNull = absentOnNull))
+```
+
 ## Compatibility
 
 Tested support for JSON operations in the latest versions of major databases is as follows (MySQL does not support `IS JSON`):

@@ -319,7 +319,7 @@ sqala 无需像其他查询库那样额外定义表结构对象。创建好 `cas
 import sqala.static.dsl.*
 
 val query =
-    from(User).filter(d => d.id === 1)
+    from(User).filter(d => d.id == 1)
 ```
 
 ## 支持的字段类型
@@ -377,7 +377,7 @@ case class Post(
 import sqala.static.dsl.*
 
 val query =
-    from(Post).filter(p => p.state === DataState.Active)
+    from(Post).filter(p => p.state == DataState.Active)
 ```
 
 sqala 会报出编译错误。原因是 sqala 不知道如何处理此类字段——不知如何为其生成查询，或从查询结果中反序列化。
@@ -425,7 +425,7 @@ case class Post(
 )
 
 val query =
-    from(Post).filter(p => p.state === DataState.Active)
+    from(Post).filter(p => p.state == DataState.Active)
 ```
 
 `Option[DataState]`、查询参数、插入、更新和结果解码均可直接使用，无需额外声明。

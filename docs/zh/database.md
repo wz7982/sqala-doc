@@ -65,7 +65,7 @@ sqala默认优先使用JDBC预编译语句的`?`占位符。普通字面量会�
 val id = 1
 
 val query =
-    from(User).filter(u => u.id === id)
+    from(User).filter(u => u.id == id)
 
 // 生成的SQL大致为：
 // SELECT ... FROM "user" WHERE "id" = ?
@@ -180,6 +180,8 @@ val keys = List((1, "a"), (2, "b"), (3, "c"))
 val result: List[Entity] = db.fetchByPrimaryKeys[Entity](keys)
 ```
 
+对于按字段条件的查询，sqala还支持从方法名在编译期派生查询，无需编写DSL，详见[方法名查询](./repository.md)。
+
 ## 查询数据
 
 `db.fetch`是sqala查询数据的主要方式，借助Scala 3强大的类型系统提供完全类型安全的查询操作。
@@ -293,6 +295,12 @@ val query =
     from(User)
 
 val result = db.page(query, pageSize, pageNo, pageNo == 1)
+```
+
+如果不希望使用sqala自动推导的类型，可以使用`db.pageTo`方法手动传入类型参数，用法与`db.fetchTo`类似；但若类型与实际返回不符，**可能在运行时抛出类型转换错误**：
+
+```scala
+val result: Page[SomeType] = db.pageTo[SomeType](query, 10, 1)
 ```
 
 ## 新增数据
@@ -458,7 +466,7 @@ def insert(row: User)(using JdbcTransactionContext): Int =
     db.insert(row)
 
 def deleteUser(id: Int)(using JdbcTransactionContext): Int =
-    db.execute(delete[User].where(d => d.id === id))
+    db.execute(delete[User].where(d => d.id == id))
 
 def insertAndDelete(row: User, id: Int)(using JdbcTransactionContext): Int =
     insert(row)

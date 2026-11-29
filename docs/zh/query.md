@@ -154,7 +154,7 @@ val query =
 val name: Option[String] = None
 
 val query =
-    from(User).filterIf(name.isDefined)(u => u.name === name)
+    from(User).filterIf(name.isDefined)(u => u.name == name)
 ```
 
 由于sqala使用内置的SQL语法树管理语句，您无需像某些查询库那样手动拼接`WHERE TRUE`或`WHERE 1 = 1`，sqala总是生成语法正确的SQL。

@@ -107,6 +107,46 @@ FROM
     ) AS "t2"
 ```
 
+## Behavior Clauses and Path Aliases
+
+`jsonTable` itself supports `passing` (bound variables, used as in [JSON Operations](./expr-json.md)), `onError` (error behavior), and `pathAlias` (an alias for the base path) arguments:
+
+```scala
+val query =
+    from:
+        jsonTable(
+            """{"a": 1}""",
+            "$",
+            columns(a = pathColumn[Int]("$.a")),
+            onError = emptyOnError,
+            pathAlias = "root"
+        )
+```
+
+`onError` for `jsonTable` supports only error/empty/emptyArray (that is, `errorOnError`/`emptyOnError`/`emptyArrayOnError`).
+
+Each column kind also supports behavior clauses:
+
+- `pathColumn[T]`: besides the path, accepts `format` (`formatJson` corresponds to `FORMAT JSON`), `wrapper`, `quotes` (same options as `jsonQuery`), `onEmpty`, and `onError` (same valid subset as `jsonQuery`);
+- `existsColumn`: accepts `onError` (same valid subset as `jsonExists`, i.e. error/true/false/unknown);
+- `nestedColumns`: accepts a second argument as a path alias, generating `NESTED PATH ... AS alias`.
+
+```scala
+val query =
+    from:
+        jsonTable(
+            """{"obj": {"b": "abc", "c": 2}}""",
+            "$",
+            columns(
+                a = pathColumn[String]("$.obj.b", onEmpty = nullOnEmpty, onError = errorOnError),
+                n = nestedColumns("$.obj", "o")(
+                    b = pathColumn[String]("$.b", wrapper = withArrayWrapper),
+                    c = existsColumn("$.c", onError = falseOnError)
+                )
+            )
+        )
+```
+
 Tested support for JSON tables in the latest versions of mainstream databases is as follows:
 
 | Database | JSON_TABLE Support |
