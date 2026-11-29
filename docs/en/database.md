@@ -65,7 +65,7 @@ sqala prefers the `?` placeholders of JDBC prepared statements. Ordinary literal
 val id = 1
 
 val query =
-    from(User).filter(u => u.id === id)
+    from(User).filter(u => u.id == id)
 
 // The generated SQL is roughly:
 // SELECT ... FROM "user" WHERE "id" = ?
@@ -180,6 +180,8 @@ val keys = List((1, "a"), (2, "b"), (3, "c"))
 val result: List[Entity] = db.fetchByPrimaryKeys[Entity](keys)
 ```
 
+For queries filtered by field conditions, sqala can also derive a query from the method name at compile time, with no DSL needed. See [Method-Name Queries](./repository.md).
+
 ## Querying Data
 
 `db.fetch` is sqala's primary way of querying data, using Scala 3's powerful type system to provide fully type-safe query operations.
@@ -293,6 +295,12 @@ val query =
     from(User)
 
 val result = db.page(query, pageSize, pageNo, pageNo == 1)
+```
+
+If you do not want to use the type inferred by sqala, you can use the `db.pageTo` method to pass the type parameter manually, similar to `db.fetchTo`; however, if the type does not match the actual result, **a type conversion error may be thrown at runtime**:
+
+```scala
+val result: Page[SomeType] = db.pageTo[SomeType](query, 10, 1)
 ```
 
 ## Inserting Data
@@ -458,7 +466,7 @@ def insert(row: User)(using JdbcTransactionContext): Int =
     db.insert(row)
 
 def deleteUser(id: Int)(using JdbcTransactionContext): Int =
-    db.execute(delete[User].where(d => d.id === id))
+    db.execute(delete[User].where(d => d.id == id))
 
 def insertAndDelete(row: User, id: Int)(using JdbcTransactionContext): Int =
     insert(row)

@@ -154,7 +154,7 @@ The `filterIf` method composes a condition only when its first parameter is `tru
 val name: Option[String] = None
 
 val query =
-    from(User).filterIf(name.isDefined)(u => u.name === name)
+    from(User).filterIf(name.isDefined)(u => u.name == name)
 ```
 
 Because sqala manages SQL statements with a built-in SQL syntax tree, you don't need to manually concatenate `WHERE TRUE` or `WHERE 1 = 1` as in some query libraries; sqala always generates syntactically correct SQL.

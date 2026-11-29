@@ -59,10 +59,10 @@ sqala的各类操作实际上都会生成一个对象，因此很容易将其封
 ```scala
 // L参数是sqala内部处理使用的，表示查询所在层级
 def joinTable[L <: Int](using QueryContext[L]) =
-    Post.join(Comment).on((p, c) => p.id === c.postId)
+    Post.join(Comment).on((p, c) => p.id == c.postId)
 
 val q1 =
-    from(joinTable).filter((p, _) => p.id === 1)
+    from(joinTable).filter((p, _) => p.id == 1)
 
 val q2 =
     from(joinTable).sortBy((p, c) => (p.title, c.title))

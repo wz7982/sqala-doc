@@ -108,6 +108,31 @@ FROM
     ) AS "t2"
 ```
 
+## 锚点、导航与运行值
+
+模式可以用`^`匹配分区开头、`$`匹配分区结尾：
+
+```scala
+.pattern(d => ^ ~ d.down.+ ~ d.up.+ ~ $)
+```
+
+导航函数`first`、`last`、`prev`、`next`除单参数形式外，还支持传入偏移量`n`（数值表达式），对应`FIRST(expr, n)`、`LAST(expr, n)`、`PREV(expr, n)`、`NEXT(expr, n)`。例如在`define`中引用前两行的价格：
+
+```scala
+down = d.down.price < prev(d.down.price, 2)
+```
+
+`measures`中可用`running`与`finalized`分别获取匹配过程中的运行值与最终值，对应SQL的`RUNNING`与`FINAL`：
+
+```scala
+.measures(d =>
+    (
+        runningTotal = running(sum(d.price)),
+        endTime = finalized(last(d.up.tradeTime))
+    )
+)
+```
+
 ## 语义检查
 
 `matchRecognize`的各子句同样提供编译期语义检查：

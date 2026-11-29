@@ -199,8 +199,8 @@ import sqala.static.dsl.*
 
 @Transactional
 def transfer(): Unit =
-    db.execute(update[Account].set(a => a.balance := a.balance - 100).where(_.id === 1))
-    db.execute(update[Account].set(a => a.balance := a.balance + 100).where(_.id === 2))
+    db.execute(update[Account].set(a => a.balance := a.balance - 100).where(_.id == 1))
+    db.execute(update[Account].set(a => a.balance := a.balance + 100).where(_.id == 2))
 ```
 
 `db.executeTransaction` is intended for non-Spring environments. In Spring Boot it is unnecessary, and sqala operations should not be wrapped in an additional sqala transaction.

@@ -59,10 +59,10 @@ Since every operation in sqala produces an object, it can easily be encapsulated
 ```scala
 // The L parameter is used internally by sqala and represents the level at which the query is located
 def joinTable[L <: Int](using QueryContext[L]) =
-    Post.join(Comment).on((p, c) => p.id === c.postId)
+    Post.join(Comment).on((p, c) => p.id == c.postId)
 
 val q1 =
-    from(joinTable).filter((p, _) => p.id === 1)
+    from(joinTable).filter((p, _) => p.id == 1)
 
 val q2 =
     from(joinTable).sortBy((p, c) => (p.title, c.title))

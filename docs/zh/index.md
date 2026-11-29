@@ -11,7 +11,7 @@ sqala是一个专为Scala 3设计的类型安全SQL查询库。它融合了Scala
 
     val query =
         from(User)
-            .filter(u => u.id === 1)
+            .filter(u => u.id == 1)
             .map(u => u.name)
 
     // 返回类型为：List[String]
@@ -102,14 +102,3 @@ sqala目前使用异常机制处理数据库错误。
 待Scala 3的实验性特性[CanThrow Capabilities](https://nightly.scala-lang.org/docs/reference/experimental/canthrow.html)成熟后，将升级为编译期可追溯的错误类型。
 
 届时同步代码同时具备：简洁语法、虚拟线程高并发、以及类型安全错误管理。
-
-## 使用场景建议
-
-sqala支持查询DSL和原生SQL两种模式，使用建议如下：
-
-| 场景           | 查询 DSL       | 原生 SQL               |
-|---------------|---------------|-----------------------|
-| 简单条件查询    | ✅ 推荐       | ⚠️ 可用              |
-| 复杂查询       | ✅ 推荐       | ⚠️ 可用              |
-| 类型安全与语义安全 | ✅ 编译期检查 | ⚠️ 静态查询编译期检查 |
-| 开发效率       | ✅ 高         | ⚠️ 中等             |

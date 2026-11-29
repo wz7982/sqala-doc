@@ -319,7 +319,7 @@ Unlike other query libraries, sqala does not require an additional table structu
 import sqala.static.dsl.*
 
 val query =
-    from(User).filter(d => d.id === 1)
+    from(User).filter(d => d.id == 1)
 ```
 
 ## Supported Field Types
@@ -377,7 +377,7 @@ But when we build a query:
 import sqala.static.dsl.*
 
 val query =
-    from(Post).filter(p => p.state === DataState.Active)
+    from(Post).filter(p => p.state == DataState.Active)
 ```
 
 sqala reports a compile error. The reason is that sqala does not know how to handle such a field: how to generate a query for it, or how to deserialize it from query results.
@@ -425,7 +425,7 @@ case class Post(
 )
 
 val query =
-    from(Post).filter(p => p.state === DataState.Active)
+    from(Post).filter(p => p.state == DataState.Active)
 ```
 
 `Option[DataState]`, query parameters, inserts, updates and result decoding all work without further declarations.

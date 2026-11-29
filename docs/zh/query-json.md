@@ -107,6 +107,46 @@ FROM
     ) AS "t2"
 ```
 
+## 行为子句与路径别名
+
+`jsonTable`本身支持`passing`（绑定变量，用法同[JSON操作](./expr-json.md)）、`onError`（出错行为）与`pathAlias`（基础路径别名）参数：
+
+```scala
+val query =
+    from:
+        jsonTable(
+            """{"a": 1}""",
+            "$",
+            columns(a = pathColumn[Int]("$.a")),
+            onError = emptyOnError,
+            pathAlias = "root"
+        )
+```
+
+`jsonTable`的`onError`仅支持error/empty/emptyArray（即`errorOnError`/`emptyOnError`/`emptyArrayOnError`）。
+
+各类列也支持行为子句：
+
+- `pathColumn[T]`：除路径外，可传`format`（`formatJson`对应`FORMAT JSON`）、`wrapper`、`quotes`（取值同`jsonQuery`）、`onEmpty`、`onError`（合法子集同`jsonQuery`）；
+- `existsColumn`：可传`onError`（合法子集同`jsonExists`，即error/true/false/unknown）；
+- `nestedColumns`：可传第二个参数作为路径别名，生成`NESTED PATH ... AS alias`。
+
+```scala
+val query =
+    from:
+        jsonTable(
+            """{"obj": {"b": "abc", "c": 2}}""",
+            "$",
+            columns(
+                a = pathColumn[String]("$.obj.b", onEmpty = nullOnEmpty, onError = errorOnError),
+                n = nestedColumns("$.obj", "o")(
+                    b = pathColumn[String]("$.b", wrapper = withArrayWrapper),
+                    c = existsColumn("$.c", onError = falseOnError)
+                )
+            )
+        )
+```
+
 JSON表在各大主流数据库最新版本中的实测支持情况如下：
 
 | 数据库 | JSON_TABLE 支持 |

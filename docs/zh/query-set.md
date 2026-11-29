@@ -7,8 +7,8 @@
 SQL中`UNION`和`UNION ALL`代表并集操作：前者对两个查询的并集去重，相当于`UNION DISTINCT`，后者不去重。sqala中使用`union`和`unionAll`方法连接两个查询：
 
 ```scala
-val q1 = from(User).filter(u => u.id === 1).map(u => (id = u.id, name = u.name))
-val q2 = from(User).filter(u => u.id === 2).map(u => (id = u.id, name = u.name))
+val q1 = from(User).filter(u => u.id == 1).map(u => (id = u.id, name = u.name))
+val q2 = from(User).filter(u => u.id == 2).map(u => (id = u.id, name = u.name))
 
 val query = q1.unionAll(q2)
 ```

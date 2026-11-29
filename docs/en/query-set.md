@@ -7,8 +7,8 @@ Set operations are also common in SQL, and sqala provides built-in support for t
 In SQL, `UNION` and `UNION ALL` represent union operations. The former removes duplicates from the union of the two queries, equivalent to `UNION DISTINCT`, while the latter keeps all rows. In sqala, use the `union` and `unionAll` methods to combine two queries:
 
 ```scala
-val q1 = from(User).filter(u => u.id === 1).map(u => (id = u.id, name = u.name))
-val q2 = from(User).filter(u => u.id === 2).map(u => (id = u.id, name = u.name))
+val q1 = from(User).filter(u => u.id == 1).map(u => (id = u.id, name = u.name))
+val q2 = from(User).filter(u => u.id == 2).map(u => (id = u.id, name = u.name))
 
 val query = q1.unionAll(q2)
 ```

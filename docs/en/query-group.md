@@ -131,7 +131,7 @@ val q4 =
     from(Post)
         .groupBy(p => p.channelId)
         // Compile error: Ungrouped column references must appear in the groupBy clause or be used in an aggregate function.
-        .having((g, p) => p.title === "x")
+        .having((g, p) => p.title == "x")
 ```
 
 ## Multi-Dimensional Grouping
