@@ -286,6 +286,31 @@ val query =
         .map((g, e) => (g.a, g.b, g.c, count()))
 ```
 
+Note that every grouping key declared in the first argument is exposed in the projection type by default, so sqala requires them all to be valid grouping columns. If a key is not used by any grouping set, `groupBySets` appends it as a top-level grouping item to the end of the `GROUP BY`, so it is grouped in every set and stays safely projectable:
+
+```scala
+val query =
+    from(Entity)
+        .groupBySets(e => (a = e.a, b = e.b))(g => groupingSets((), g.a))
+        .map((g, e) => (g.a, g.b, count()))
+```
+
+The generated SQL is:
+
+```sql
+SELECT
+    "t1"."a" AS "c1",
+    "t1"."b" AS "c2",
+    COUNT(*) AS "c3"
+FROM
+    "entity" AS "t1"
+GROUP BY
+    GROUPING SETS((), "t1"."a"),
+    "t1"."b"
+```
+
+Because the appended column is crossed into every grouping set, an empty grouping set `()` that was intended as a grand total turns into a per-column grouping instead. To keep `()` a true grand total, do not declare any key that the grouping sets leave unused.
+
 ### Compatibility
 
 The support for multi-dimensional grouping, as tested on the latest versions of major databases, is as follows:

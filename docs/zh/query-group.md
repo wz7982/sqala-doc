@@ -286,6 +286,31 @@ val query =
         .map((g, e) => (g.a, g.b, g.c, count()))
 ```
 
+需要注意的是，第一个参数声明的分组key默认都会出现在投影类型中，因此sqala要求它们都是合法的分组列。如果某个key没有被任何分组集用到，`groupBySets`会自动把它作为一个顶层分组项追加到`GROUP BY`末尾，使其在每个分组集中都被分组，从而保证该列可安全投影：
+
+```scala
+val query =
+    from(Entity)
+        .groupBySets(e => (a = e.a, b = e.b))(g => groupingSets((), g.a))
+        .map((g, e) => (g.a, g.b, count()))
+```
+
+生成的SQL为：
+
+```sql
+SELECT
+    "t1"."a" AS "c1",
+    "t1"."b" AS "c2",
+    COUNT(*) AS "c3"
+FROM
+    "entity" AS "t1"
+GROUP BY
+    GROUPING SETS((), "t1"."a"),
+    "t1"."b"
+```
+
+由于追加的列会被交叉进每一个分组集，原本想要的空分组集`()`（总计行）会变成按该列分组。如果希望保留`()`作为真正的总计，请不要声明任何未被分组集使用的key。
+
 ### 兼容性
 
 各主流数据库的最新版本对多维分组的实测支持程度如下：
