@@ -394,7 +394,7 @@ sqala's numerical operations also have extremely strong type compatibility. For 
 
 sqala also supports the `%` operator, but it actually generates the SQL standard `MOD` function.
 
-Note in particular that, because databases handle division differently, sqala converts both operands of `/` to `DECIMAL(38, 10)` when generating SQL for compatibility, so that the division result is an exact decimal, i.e. `CAST(x AS DECIMAL(38, 10)) / CAST(y AS DECIMAL(38, 10))`. Therefore, if a field itself is of type `Double` or `Float`, this conversion may introduce precision issues; it is best to avoid using division directly on such fields and to prefer exact numeric types such as `DECIMAL` (`BigDecimal` in Scala).
+Note in particular that sqala does not special-case division: `/` translates directly to the SQL `/` operator, i.e. `x / y`, and the result type and precision are entirely up to the database. For example, `1 / 2` undergoes integer division and yields `0` in PostgreSQL, but performs decimal division and yields `0.50000` in MySQL and Oracle (MySQL requires the `DIV` operator for integer division). If you want a consistent result across databases, cast the operands to an exact numeric type such as `BigDecimal` before dividing.
 
 ## String Concatenation
 
