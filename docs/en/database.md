@@ -227,11 +227,13 @@ If you do not want to use the type inferred by sqala, just use the `db.findTo` m
 
 ## Querying Row Count
 
-`db.fetchCount` gets the number of rows returned by a query and returns a `Long` result. To improve the performance and result accuracy of such queries, the method optimizes the query automatically:
+`db.fetchCount` gets the number of rows returned by a query and returns a `Long` result. The method wraps the query being counted in a subquery and runs `COUNT(*)` in the outer query; the structure of the original query is otherwise preserved, but the query is optimized by removing the outermost `LIMIT`/`OFFSET` and `ORDER BY`, because they can make the total row count incorrect or hurt performance.
 
-1. **Remove redundant information**: remove `ORDER BY` and `LIMIT` from the outermost query first, since they are unnecessary when counting the total number of rows and only slow down the database response or affect result accuracy;
-2. **Simple query optimization**: if the outermost query is a `SELECT` query and does not contain `DISTINCT`, `GROUP BY`, or similar information, directly replace the select list with `COUNT(*)`;
-3. **Complex query optimization**: if the outermost query is not a `SELECT` query (such as `UNION`) or contains `DISTINCT`, `GROUP BY`, or similar information, use the original query as a subquery and query `COUNT(*)` in the outer query.
+The generated SQL looks like:
+
+```sql
+SELECT COUNT(*) FROM (<original query with the outermost LIMIT/OFFSET and ORDER BY removed>) AS "t1"
+```
 
 ```scala
 import sqala.static.dsl.*
@@ -244,7 +246,9 @@ val result: Long = db.fetchCount(query)
 
 ## Querying Existence
 
-The `db.fetchExists` method checks whether data exists. Use it in scenarios where you only care about existence rather than the actual data or row count; its performance is usually better than calling `db.fetchCount` and checking whether the returned count is greater than 0:
+The `db.fetchExists` method checks whether data exists. Use it in scenarios where you only care about existence rather than the actual data or row count; its performance is usually better than calling `db.fetchCount` and checking whether the returned count is greater than 0.
+
+For queries whose outermost form is a `SELECT`, `fetchExists` applies an existence optimization: it replaces the projection with the constant `1`, removes `ORDER BY`, and adds `LIMIT 1` when the query has no pagination clause; if the query already has an `OFFSET`, that clause is kept and no extra `LIMIT 1` is added. Other shapes, such as set operations and recursive queries, are left unchanged and are only wrapped in an outer `EXISTS` check.
 
 ```scala
 import sqala.static.dsl.*

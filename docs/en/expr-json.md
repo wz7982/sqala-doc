@@ -95,12 +95,14 @@ val query =
 
 ## JSON_ARRAYAGG
 
-`jsonArrayAgg` aggregates data into a JSON array:
+`jsonArrayAgg` aggregates data into a JSON array and requires a sort expression, producing `JSON_ARRAYAGG(expr ORDER BY ...)`:
 
 ```scala
 val query =
-    from(Post).map(p => jsonArrayAgg(p.title))
+    from(Post).map(p => jsonArrayAgg(p.title, p.id.desc))
 ```
+
+Like the aggregate argument, the sort expression goes through the aggregate legality checks; for example, it cannot contain window functions or reference ungrouped columns.
 
 ## RETURNING Type
 
@@ -167,7 +169,7 @@ val query =
 
 ## Null Construction
 
-`jsonObject`, `jsonArray`, `jsonObjectAgg`, and `jsonArrayAgg` support an `onNull` argument that specifies how a NULL member value is handled: `nullOnNull` (keep it as JSON null) or `absentOnNull` (omit the member):
+`jsonObject`, `jsonArray`, `jsonObjectAgg`, and `jsonArrayAgg` support an `onNull` argument that specifies how a NULL member value is handled: `nullOnNull` (keep it as JSON null) or `absentOnNull` (omit the member). For `jsonArrayAgg`, `onNull` comes after the sort expression, for example `jsonArrayAgg(p.title, p.id.desc, onNull = absentOnNull)`:
 
 ```scala
 val query =

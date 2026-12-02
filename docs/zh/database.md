@@ -227,11 +227,13 @@ val result = db.find(query)
 
 ## 查询行数
 
-`db.fetchCount`获取查询的结果行数，返回`Long`类型结果。为提高此类查询的性能与结果准确性，该方法会自动优化查询：
+`db.fetchCount`获取查询的结果行数，返回`Long`类型结果。该方法把待统计查询包裹成子查询，再在外层执行`COUNT(*)`；原查询结构保持不变，但会对查询优化：移除最外层的`LIMIT`/`OFFSET`和`ORDER BY`，因为它们会导致总行数统计结果不符合预期，或影响性能。
 
-1. **移除冗余信息**：首先去掉最外层查询中的`ORDER BY`和`LIMIT`——在统计总行数的场景中这些信息并无必要，只会拖慢数据库响应速度，或影响结果准确性；
-2. **简单查询优化**：若最外层查询是`SELECT`查询，且不包含`DISTINCT`、`GROUP BY`等信息，则直接将查询列表替换为`COUNT(*)`；
-3. **复杂查询优化**：若最外层查询不是`SELECT`查询（比如`UNION`）或包含`DISTINCT`、`GROUP BY`等信息，则将原查询作为子查询，在外层查询`COUNT(*)`。
+生成的SQL形如：
+
+```sql
+SELECT COUNT(*) FROM (<原查询，去掉最外层 LIMIT/OFFSET 和 ORDER BY>) AS "t1"
+```
 
 ```scala
 import sqala.static.dsl.*
@@ -244,7 +246,9 @@ val result: Long = db.fetchCount(query)
 
 ## 查询存在性
 
-`db.fetchExists`方法查询数据存在性，适用于不关心实际数据与条数、只需判断数据是否存在的场景，性能通常优于先调用`db.fetchCount`再判断返回数是否大于0：
+`db.fetchExists`方法查询数据存在性，适用于不关心实际数据与条数、只需判断数据是否存在的场景，性能通常优于先调用`db.fetchCount`再判断返回数是否大于0。
+
+对最外层是`SELECT`的查询，`fetchExists`会做存在性优化：把投影替换为常量`1`，移除`ORDER BY`，并在原查询没有分页子句时补上`LIMIT 1`；如果原查询已有`OFFSET`，则保留该分页子句，不会额外补`LIMIT 1`。集合操作、递归查询等非直接`SELECT`的形态不会被改写，只在外层用`EXISTS`判断是否存在结果。
 
 ```scala
 import sqala.static.dsl.*

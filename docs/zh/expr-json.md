@@ -95,12 +95,14 @@ val query =
 
 ## JSON_ARRAYAGG
 
-`jsonArrayAgg`用于将数据聚合成JSON数组：
+`jsonArrayAgg`用于将数据聚合成JSON数组，并要求传入排序表达式，生成`JSON_ARRAYAGG(expr ORDER BY ...)`：
 
 ```scala
 val query =
-    from(Post).map(p => jsonArrayAgg(p.title))
+    from(Post).map(p => jsonArrayAgg(p.title, p.id.desc))
 ```
+
+排序表达式和聚合参数一样，会经过聚合合法性校验，例如不能包含窗口函数，也不能引用未分组列。
 
 ## RETURNING 类型
 
@@ -167,7 +169,7 @@ val query =
 
 ## 空值构造
 
-`jsonObject`、`jsonArray`、`jsonObjectAgg`、`jsonArrayAgg`支持`onNull`参数，指定成员值为NULL时的处理方式：`nullOnNull`（保留为JSON null）或`absentOnNull`（省略该成员）：
+`jsonObject`、`jsonArray`、`jsonObjectAgg`、`jsonArrayAgg`支持`onNull`参数，指定成员值为NULL时的处理方式：`nullOnNull`（保留为JSON null）或`absentOnNull`（省略该成员）。`jsonArrayAgg`的`onNull`位于排序表达式之后，例如`jsonArrayAgg(p.title, p.id.desc, onNull = absentOnNull)`：
 
 ```scala
 val query =
