@@ -134,7 +134,7 @@ ORDER BY
     "t3"."c1" DESC
 ```
 
-`drop` and `take` paginate the final result of a recursive query, with or without a preceding `sortBy`. They apply to the final query after the CTE and do not affect the recursion itself:
+`drop` and `take` paginate the final result of a recursive query, with or without a preceding `sortBy`. They apply to the final query after the CTE and do not affect the recursion itself. When `drop` or `take` is called multiple times, offsets accumulate and row counts keep the smaller value, following the same rules as the [query DSL](./query.md#limiting-the-result-set):
 
 ```scala
 val postId = 1

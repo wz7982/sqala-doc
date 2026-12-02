@@ -306,6 +306,10 @@ val query =
     from(User).drop(2).take(3)
 ```
 
+多次调用`drop`时，偏移量会累加：`drop(10).drop(5)`生成`OFFSET 15`；如果已有偏移量是表达式，则会合并为`offset + n`。
+
+多次调用`take`时，会保留已有字面量行数与本次行数中的较小值：`take(5).take(3)`生成`LIMIT 3`。
+
 此外，sqala支持标准SQL的`FETCH n ROWS WITH TIES`子句，使用`takeWithTies`即可。由于“并列行”依赖排序键才有意义，`takeWithTies`只能在`sortBy`之后调用，否则编译失败：
 
 ```scala

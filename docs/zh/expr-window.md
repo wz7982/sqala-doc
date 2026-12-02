@@ -121,7 +121,7 @@ val query =
 
 窗口函数不能嵌套，错误信息为`Window function calls cannot be nested.`。
 
-窗口框架的起止边界必须有序排列，即`unboundedPreceding` < `n.preceding` < `currentRow` < `n.following` < `unboundedFollowing`，起始边界不得晚于结束边界（两者可以相等，如`rowsBetween(currentRow, currentRow)`即为合法用法）。`rows`、`range`、`groups`只接受起始边界，结束边界固定为`currentRow`，因此起始边界不能是`n.following`或`unboundedFollowing`：
+窗口框架的起止边界必须有序排列，即`unboundedPreceding` < `n.preceding` < `currentRow` < `n.following` < `unboundedFollowing`，起始边界不得晚于结束边界（两者可以相等，如`rowsBetween(currentRow, currentRow)`即为合法用法）。此外，即使顺序合法，框架也不能以`unboundedFollowing`开始，也不能以`unboundedPreceding`结束，这两种边界会在编译期被拒绝。`rows`、`range`、`groups`只接受起始边界，结束边界固定为`currentRow`，因此起始边界不能是`n.following`或`unboundedFollowing`：
 
 ```scala
 val q1 =
@@ -137,12 +137,26 @@ val q2 =
         sum(p.likeCount).over(
             partitionBy(p.authorId).sortBy(p.id.desc).rows(unboundedFollowing)
         )
+
+val q3 =
+    from(Post).map: p =>
+        // 编译错误：A window frame cannot start from unbounded following.
+        sum(p.likeCount).over(
+            partitionBy(p.authorId).sortBy(p.id.desc).rowsBetween(unboundedFollowing, unboundedFollowing)
+        )
+
+val q4 =
+    from(Post).map: p =>
+        // 编译错误：A window frame cannot end at unbounded preceding.
+        sum(p.likeCount).over(
+            partitionBy(p.authorId).sortBy(p.id.desc).rowsBetween(unboundedPreceding, unboundedPreceding)
+        )
 ```
 
 `rows`和`groups`的边界值必须是整数，`range`的边界类型则必须与窗口的排序键兼容（数值排序键对应数值边界，时间排序键对应`INTERVAL`边界），否则会产生编译错误：
 
 ```scala
-val q3 =
+val q5 =
     from(Post).map: p =>
         // 编译错误：Window frame type is incompatible with the ordering expression.
         sum(p.likeCount).over(

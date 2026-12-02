@@ -286,7 +286,7 @@ val query =
         .map((g, e) => (g.a, g.b, g.c, count()))
 ```
 
-Note that every grouping key declared in the first argument is exposed in the projection type by default, so sqala requires them all to be valid grouping columns. If a key is not used by any grouping set, `groupBySets` appends it as a top-level grouping item to the end of the `GROUP BY`, so it is grouped in every set and stays safely projectable:
+Note that every grouping key declared in the first argument is exposed in the projection type by default, so sqala requires them all to be valid grouping columns. If a declared key is not used by any grouping set, `groupBySets` appends it as a top-level `GROUP BY` item at the end, so it is grouped in every set and stays safely projectable:
 
 ```scala
 val query =

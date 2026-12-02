@@ -164,6 +164,8 @@ LIMIT 5 OFFSET 10
 
 集合操作在`sortBy`之后同样可以调用`takeWithTies`，生成`FETCH n ROWS WITH TIES`子句；其方言限制与[查询DSL](./query.md)中介绍的一致（MySQL不支持）。
 
+重复调用`drop`、`take`时，偏移量累加、行数取较小值的规则与[查询DSL](./query.md#限制结果集)一致。
+
 ## 兼容性
 
 集合操作在各主流数据库最新版本中的实测支持情况如下：

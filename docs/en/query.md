@@ -306,6 +306,10 @@ val query =
     from(User).drop(2).take(3)
 ```
 
+Calling `drop` multiple times accumulates the offset: `drop(10).drop(5)` produces `OFFSET 15`; if the existing offset is an expression, it is composed as `offset + n`.
+
+Calling `take` multiple times keeps the smaller of the existing literal row count and the new one: `take(5).take(3)` produces `LIMIT 3`.
+
 In addition, sqala supports the standard SQL `FETCH n ROWS WITH TIES` clause via `takeWithTies`. Since "tied rows" only make sense relative to a sort key, `takeWithTies` can only be called after `sortBy`; otherwise compilation fails:
 
 ```scala

@@ -164,6 +164,8 @@ The lambda parameter of `sortBy` has the return type of the set operation result
 
 After `sortBy`, a set query can also call `takeWithTies` to generate a `FETCH n ROWS WITH TIES` clause; its dialect restrictions are the same as described in the [query DSL](./query.md) (MySQL does not support it).
 
+When `drop` or `take` is called multiple times, offsets accumulate and row counts keep the smaller value, following the same rules as the [query DSL](./query.md#limiting-the-result-set).
+
 ## Compatibility
 
 The measured support for set operations in the latest versions of mainstream databases is as follows:
